@@ -1,0 +1,209 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080d16">
+<title>ALL-MARKET SMART ANALYSER</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d16;color:#eef3fa;font-family:Arial,sans-serif}
+header{padding:20px;background:#101a29;border-bottom:1px solid #26354a}
+h1{font-size:19px;margin:0;color:#57d6a0}
+header p{font-size:12px;color:#91a4bb;margin:7px 0 0}
+main{padding:14px;max-width:850px;margin:auto}
+h2{font-size:16px}
+.status{background:#382c16;color:#ffce76;padding:10px;border-radius:8px;font-size:12px}
+.watch{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.market,button,select{background:#142237;color:#eef3fa;border:1px solid #30445e;border-radius:8px;padding:11px}
+.market{font-size:13px;text-align:center;cursor:pointer}
+.market.active{border:1px solid #54d6a0;background:#17352f}
+button{cursor:pointer}
+button.active{background:#17674c;border-color:#57d6a0}
+.chartbox{background:#101a29;border:1px solid #26354a;border-radius:12px;padding:12px;margin-top:15px}
+.charthead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+canvas{width:100%;height:270px;display:block;margin-top:12px}
+.tools{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.tools button{font-size:12px}
+.analysis{background:#101a29;border:1px solid #26354a;border-radius:12px;padding:15px;margin-top:14px}
+.signal{font-size:19px;font-weight:bold;color:#57d6a0}
+.muted{color:#91a4bb;font-size:12px}
+.reading{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.reading div{background:#17243a;padding:12px;border-radius:8px}
+.reading small{display:block;color:#91a4bb;margin-bottom:6px}
+.reading strong{font-size:14px}
+footer{text-align:center;color:#75869d;padding:25px;font-size:11px}
+</style>
+</head>
+<body>
+<header>
+<h1>ALL-MARKET SMART ANALYSER</h1>
+<p>Universal market intelligence dashboard</p>
+</header>
+<main>
+<div class="status">DEMO MODE — Sample prices only. Live data is not connected yet.</div>
+
+<h2>Market Watchlist</h2>
+<div class="watch" id="watch">
+<div class="market active" data-symbol="EURUSD">EUR/USD</div>
+<div class="market" data-symbol="GBPUSD">GBP/USD</div>
+<div class="market" data-symbol="USDJPY">USD/JPY</div>
+<div class="market" data-symbol="XAUUSD">GOLD</div>
+<div class="market" data-symbol="XAGUSD">SILVER</div>
+<div class="market" data-symbol="USOIL">OIL</div>
+<div class="market" data-symbol="BTCUSD">BITCOIN</div>
+<div class="market" data-symbol="ETHUSD">ETHEREUM</div>
+<div class="market" data-symbol="US500">S&P 500</div>
+<div class="market" data-symbol="NAS100">NASDAQ</div>
+<div class="market" data-symbol="AAPL">APPLE</div>
+<div class="market" data-symbol="TSLA">TESLA</div>
+</div>
+
+<section class="chartbox">
+<div class="charthead">
+<div>
+<strong id="symbol">EUR/USD</strong>
+<div class="muted" id="price">Sample chart</div>
+</div>
+<select id="timeframe">
+<option>1m</option><option>5m</option><option>15m</option>
+<option>30m</option><option>1H</option><option>4H</option>
+<option>1D</option><option>1W</option>
+</select>
+</div>
+<div class="tools">
+<button class="active" data-ind="ema">EMA</button>
+<button data-ind="rsi">RSI</button>
+<button data-ind="macd">MACD</button>
+<button data-ind="smc">SMC</button>
+<button data-ind="fvg">FVG</button>
+</div>
+<canvas id="chart"></canvas>
+<div class="muted">Illustrative candlesticks — not live market prices.</div>
+</section>
+
+<section class="analysis">
+<h2>Automatic Market Analysis</h2>
+<div class="signal" id="signal">DEMO ANALYSIS</div>
+<p id="explanation" class="muted">Sample chart analysis will appear here.</p>
+<div class="reading">
+<div><small>Market trend</small><strong id="trend">Calculating</strong></div>
+<div><small>Momentum</small><strong id="momentum">Calculating</strong></div>
+<div><small>Market structure</small><strong id="structure">Scanning</strong></div>
+<div><small>Liquidity</small><strong id="liquidity">Scanning</strong></div>
+</div>
+<p class="muted" id="indicatorInfo">EMA overlay enabled.</p>
+</section>
+
+<section class="analysis">
+<h2>Smart Alert Settings</h2>
+<p class="muted">Alert interface preview. Notifications will be connected later.</p>
+<input id="alertPrice" type="number" placeholder="Enter a price level" style="width:100%;padding:12px;background:#142237;color:white;border:1px solid #30445e;border-radius:8px">
+<button style="margin-top:10px;width:100%" onclick="setAlert()">Set sample alert</button>
+<p class="muted" id="alertMessage">No alerts set.</p>
+</section>
+</main>
+<footer>ALL-MARKET SMART ANALYSER · Development Version 1.0</footer>
+
+<script>
+const canvas=document.getElementById("chart");
+const ctx=canvas.getContext("2d");
+let selected="EURUSD";
+let activeIndicators=new Set(["ema"]);
+let candles=[];
+function generate(){
+let value=100;
+candles=[];
+for(let i=0;i<55;i++){
+let open=value;
+let close=open+(Math.random()-.48)*3;
+let high=Math.max(open,close)+Math.random()*1.5;
+let low=Math.min(open,close)-Math.random()*1.5;
+candles.push({open,close,high,low});
+value=close;
+}
+draw();
+}
+function draw(){
+let w=canvas.clientWidth,h=270;
+canvas.width=w*devicePixelRatio;
+canvas.height=h*devicePixelRatio;
+ctx.scale(devicePixelRatio,devicePixelRatio);
+ctx.clearRect(0,0,w,h);
+ctx.strokeStyle="#26354a";
+ctx.lineWidth=1;
+for(let i=1;i<5;i++){
+let y=i*h/5;
+ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();
+}
+let min=Math.min(...candles.map(c=>c.low));
+let max=Math.max(...candles.map(c=>c.high));
+let range=max-min||1;
+let y=v=>h-(v-min)/range*(h-20)-10;
+let step=w/candles.length;
+candles.forEach((c,i)=>{
+let x=i*step+step/2;
+let up=c.close>=c.open;
+ctx.strokeStyle=up?"#39d99a":"#ff6575";
+ctx.fillStyle=ctx.strokeStyle;
+ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();
+let top=Math.min(y(c.open),y(c.close));
+let height=Math.max(2,Math.abs(y(c.open)-y(c.close)));
+ctx.fillRect(x-step*.3,top,step*.6,height);
+});
+if(activeIndicators.has("ema")){
+ctx.strokeStyle="#f6c85f";ctx.lineWidth=2;ctx.beginPath();
+candles.forEach((c,i)=>{
+let start=Math.max(0,i-7);
+let avg=candles.slice(start,i+1).reduce((s,v)=>s+v.close,0)/(i-start+1);
+let x=i*step+step/2;
+if(i===0)ctx.moveTo(x,y(avg));else ctx.lineTo(x,y(avg));
+});
+ctx.stroke();
+}
+}
+function analyse(){
+let first=candles[0].close;
+let last=candles[candles.length-1].close;
+let up=last>first;
+document.getElementById("trend").textContent=up?"Upward (sample)":"Downward (sample)";
+document.getElementById("momentum").textContent=up?"Positive":"Negative";
+document.getElementById("structure").textContent="Illustrative only";
+document.getElementById("liquidity").textContent="Not verified";
+document.getElementById("signal").textContent="DEMO: "+(up?"BULLISH":"BEARISH");
+document.getElementById("explanation").textContent="This direction is calculated from generated sample candles, not actual market data. It is not a trading signal.";
+}
+document.querySelectorAll(".market").forEach(el=>{
+el.addEventListener("click",()=>{
+document.querySelectorAll(".market").forEach(m=>m.classList.remove("active"));
+el.classList.add("active");
+selected=el.dataset.symbol;
+document.getElementById("symbol").textContent=selected;
+generate();analyse();
+});
+});
+document.querySelectorAll("[data-ind]").forEach(btn=>{
+btn.addEventListener("click",()=>{
+let key=btn.dataset.ind;
+if(activeIndicators.has(key))activeIndicators.delete(key);
+else activeIndicators.add(key);
+btn.classList.toggle("active");
+document.getElementById("indicatorInfo").textContent=
+"Enabled: "+([...activeIndicators].join(", ")||"None")+". Advanced calculations are not connected yet.";
+draw();
+});
+});
+document.getElementById("timeframe").addEventListener("change",()=>{
+generate();analyse();
+});
+function setAlert(){
+let v=document.getElementById("alertPrice").value;
+document.getElementById("alertMessage").textContent=
+v?"Sample alert level saved: "+v+". Actual price monitoring is not connected yet.":"Enter a price first.";
+}
+generate();analyse();
+window.addEventListener("resize",draw);
+</script>
+</body>
+</html>
